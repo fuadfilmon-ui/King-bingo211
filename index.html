@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Winza Game Zone</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      color: white;
+      text-align: center;
+      background: url('https://images.unsplash.com/photo-1508098682722-e99c43a406b2') no-repeat center/cover;
+    }
+
+    .overlay {
+      background: rgba(0,0,0,0.8);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    input, button {
+      padding: 10px;
+      margin: 8px;
+      border-radius: 10px;
+      border: none;
+    }
+
+    button {
+      background: #00c853;
+      color: white;
+      cursor: pointer;
+    }
+
+    .hidden { display: none; }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(5,1fr);
+      gap: 5px;
+      margin-top: 10px;
+    }
+
+    .cell {
+      background: white;
+      color: black;
+      padding: 10px;
+      border-radius: 6px;
+    }
+
+    .ticket-box {
+      border: 2px solid #fff;
+      padding: 10px;
+      margin: 10px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="overlay" ondblclick="openAdmin()">
+
+<h1>🎮 Welcome To Winza Game Zone</h1>
+
+<!-- LOGIN -->
+<div id="login">
+  <input id="userId" placeholder="Enter ID or Phone"><br>
+  <button onclick="login()">Enter Game</button>
+</div>
+
+<!-- GAME -->
+<div id="game" class="hidden">
+  <h3 id="welcomeUser"></h3>
+  <p>💰 Balance: <span id="balance">0</span></p>
+
+  <h3>🎟 Buy Bingo Cards (300 each)</h3>
+  <button onclick="generatePreview()">Preview Cards</button>
+
+  <div id="preview"></div>
+
+  <h3>🧾 Your Cards</h3>
+  <div id="myCards"></div>
+</div>
+
+<!-- ADMIN -->
+<div id="admin" class="hidden">
+  <h3>Admin Panel</h3>
+  <input id="targetId" placeholder="User ID">
+  <input id="amount" placeholder="Amount">
+  <button onclick="addMoney()">Add Money</button>
+</div>
+
+</div>
+
+<script>
+let currentUser = "";
+let previews = [];
+
+// LOGIN
+function login(){
+  let id = document.getElementById("userId").value;
+  if(!id) return alert("Enter ID");
+
+  currentUser = id;
+
+  if(!localStorage.getItem(id)){
+    localStorage.setItem(id, JSON.stringify({balance:1000, cards:[]}));
+  }
+
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("game").classList.remove("hidden");
+
+  document.getElementById("welcomeUser").innerText = "Welcome " + id;
+
+  updateUI();
+}
+
+// UPDATE UI
+function updateUI(){
+  let data = JSON.parse(localStorage.getItem(currentUser));
+  document.getElementById("balance").innerText = data.balance;
+
+  let container = document.getElementById("myCards");
+  container.innerHTML = "";
+
+  data.cards.forEach(card=>{
+    let box = document.createElement("div");
+    box.className = "ticket-box";
+
+    let grid = document.createElement("div");
+    grid.className = "card-grid";
+
+    card.forEach(n=>{
+      let c = document.createElement("div");
+      c.className="cell";
+      c.innerText = n;
+      grid.appendChild(c);
+    });
+
+    box.appendChild(grid);
+    container.appendChild(box);
+  });
+}
+
+// GENERATE CARD
+function generateCard(){
+  let arr=[];
+  while(arr.length<25){
+    let n=Math.floor(Math.random()*75)+1;
+    if(!arr.includes(n)) arr.push(n);
+  }
+  return arr;
+}
+
+// PREVIEW
+function generatePreview(){
+  previews=[];
+  let container=document.getElementById("preview");
+  container.innerHTML="";
+
+  for(let i=0;i<3;i++){
+    let card=generateCard();
+    previews.push(card);
+
+    let box=document.createElement("div");
+    box.className="ticket-box";
+
+    let grid=document.createElement("div");
+    grid.className="card-grid";
+
+    card.forEach(n=>{
+      let c=document.createElement("div");
+      c.className="cell";
+      c.innerText=n;
+      grid.appendChild(c);
+    });
+
+    let btn=document.createElement("button");
+    btn.innerText="Buy (300)";
+    btn.onclick=()=>buyCard(i);
+
+    box.appendChild(grid);
+    box.appendChild(btn);
+
+    container.appendChild(box);
+  }
+}
+
+// BUY
+function buyCard(index){
+  let data=JSON.parse(localStorage.getItem(currentUser));
+
+  if(data.cards.length>=3){
+    alert("Max 3 cards!");
+    return;
+  }
+
+  if(data.balance<300){
+    alert("Not enough money");
+    return;
+  }
+
+  data.balance-=300;
+  data.cards.push(previews[index]);
+
+  localStorage.setItem(currentUser, JSON.stringify(data));
+
+  updateUI();
+}
+
+// ADMIN
+function openAdmin(){
+  let pass=prompt("Admin password");
+  if(pass==="fuadiran2129"){
+    document.getElementById("admin").classList.toggle("hidden");
+  }
+}
+
+// ADD MONEY
+function addMoney(){
+  let id=document.getElementById("targetId").value;
+  let amount=parseInt(document.getElementById("amount").value);
+
+  let data=JSON.parse(localStorage.getItem(id));
+  data.balance+=amount;
+
+  localStorage.setItem(id, JSON.stringify(data));
+  alert("Added!");
+}
+</script>
+
+</body>
+</html>
